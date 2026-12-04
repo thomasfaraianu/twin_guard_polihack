@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# TwinGuard: datele locale si certificatul simulatorului nu se urca
+data/
+demo/*.pem
+demo/*.key
+demo/*.crt

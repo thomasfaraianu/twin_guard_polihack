@@ -1,0 +1,6 @@
+[
+  {"ssid": "Polihack-Echipa", "bssid": "aa:bb:cc:11:22:33", "auth": "WPA2-Personal", "encryption": "CCMP", "signal": 90, "channel": 6},
+  {"ssid": "Polihack-Echipa", "bssid": "de:ad:be:ef:00:01", "auth": "Open", "encryption": "None", "signal": 97, "channel": 11},
+  {"ssid": "Cafenea-Centrala", "bssid": "10:20:30:40:50:60", "auth": "WPA2-Personal", "encryption": "CCMP", "signal": 55, "channel": 1},
+  {"ssid": "Biblioteca", "bssid": "66:77:88:99:aa:bb", "auth": "WPA2-Enterprise", "encryption": "CCMP", "signal": 40, "channel": 36}
+]
