@@ -15,7 +15,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from common import load_settings, log_event, read_events, save_settings
+from common import load_settings, read_events, save_settings
 from risk_engine import (
     POINTS,
     SEVERE,
@@ -303,21 +303,6 @@ def check_network(network):
             "trusted": False,
             "reasons": ["Același nume, dar alt router decât cel învățat."],
         }
-
-
-def simulate_attack():
-    try:
-        call_real("simulator", "simulate_evil_twin")
-    except LookupError:
-        network = get_connection() or {}
-        ssid = network.get("ssid") or "Polihack-Echipa"
-        log_event(
-            "wifi",
-            "wifi_open_clone",
-            f"[SIMULARE] {ssid} apare și fără parolă",
-            ssid,
-            "de:ad:be:ef:00:01",
-        )
 
 
 def original_name(event, known):
@@ -665,13 +650,6 @@ with st.sidebar:
 
     st.divider()
     st.subheader("Demo")
-    if st.button("Simulează Evil Twin", icon=":material/bug_report:", width="stretch"):
-        simulate_attack()
-        st.toast(
-            "[SIMULARE] A fost generată o alertă Evil Twin.",
-            icon=":material/bug_report:",
-        )
-
     cert_attack_panel()
 
     if st.button(
@@ -825,7 +803,6 @@ def live_view():
         real_name = original_name(clone, get_known())
         known = get_known().get(real_name, {})
         lookalike = clone.get("type") == "wifi_lookalike"
-        is_sim = "[SIMULARE]" in (clone.get("message") or "")
         real_col, fake_col = st.columns(2, gap="large")
         with real_col, st.container(border=True):
             st.markdown(
@@ -840,10 +817,7 @@ def live_view():
             )
             st.markdown(f"**Router:** {routers}")
         with fake_col, st.container(border=True):
-            st.markdown(
-                "#### :red[:material/gpp_bad:] Clona detectată"
-                + (" [SIMULARE]" if is_sim else "")
-            )
+            st.markdown("#### :red[:material/gpp_bad:] Clona detectată")
             similarity = "aproape identic" if lookalike else "identic"
             st.markdown(
                 f"**Nume:** {clone.get('ssid') or '–'} — *{similarity}, ca să te păcălească*"

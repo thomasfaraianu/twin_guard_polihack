@@ -12,7 +12,7 @@ from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from common import log_event, load_settings, save_settings
+from common import load_settings, save_settings
 from cert_check import check_certs
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -117,33 +117,6 @@ def test_certificate():
     check_certs(["localhost:8443"])
 
     print("========== TEST FINALIZAT ==========\n")
-
-
-def simulate_evil_twin():
-    # Nu mai porneste modul demonstrativ: alerta scrisa aici (clona fara parola)
-    # nu deconecteaza oricum, iar modul demo ar bloca deconectarea reala la
-    # atacul cu certificat fals. Modul demo se schimba doar din dashboard.
-
-    # clona simulata copiaza reteaua la care esti conectat acum
-    ssid = "Polihack-Echipa"
-    try:
-        from wifi_scanner import current_connection
-
-        network = current_connection()
-        if network and network.get("ssid"):
-            ssid = network["ssid"]
-    except Exception:
-        pass
-
-    log_event(
-        source="wifi",
-        type="wifi_open_clone",
-        message=f"[SIMULARE] {ssid} apare si fara parola.",
-        ssid=ssid,
-        bssid="de:ad:be:ef:00:01",
-    )
-
-    print("[SIMULARE] Evenimentul Evil Twin a fost inregistrat.")
 
 
 # ==============================================================================
@@ -266,8 +239,6 @@ def run_demo():
         return
 
     test_certificate()
-
-    simulate_evil_twin()
 
     print("\n====================================")
     print("       DEMONSTRATIE FINALIZATA")

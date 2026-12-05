@@ -16,7 +16,7 @@ ramane pregatit cu acelasi nume, dar fara parola.
 
 ## Plan de rezerva
 
-Daca hotspoturile nu merg: butonul "Simuleaza Evil Twin" si `demo/fake_scan.json`.
+Daca hotspoturile nu merg: butonul "Simuleaza certificat fals" si `demo/fake_scan.json`.
 Inregistram demo-ul real de sambata seara.
 
 ## Limitele (le spunem noi)
