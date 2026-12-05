@@ -36,7 +36,6 @@ def scan_networks():
     ssid = ""
     auth = ""
     encryption = ""
-    # initializam punctul de acces din lista returnata de Windows
     current = None
 
     for line in output.splitlines():
@@ -48,8 +47,7 @@ def scan_networks():
         key = key.strip().lower()
         value = value.strip()
 
-        # daca gasim o retea noua
-        if re.fullmatch(r"ssid\s+\d+", key):  # daca e de forma ssid 1#
+        if re.fullmatch(r"ssid\s+\d+", key):
             ssid = value
             auth = ""
             encryption = ""
@@ -110,7 +108,6 @@ def current_connection():
         value = value.strip()
         if key in ("state", "stare"):
             connected = value.lower() in ("connected", "conectat")
-            # variabila connected devine true daca este conectat leptopul
         elif key in labels:
             field = labels[key]
 
