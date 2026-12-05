@@ -59,7 +59,7 @@ def is_current_network(event):
         return True
     for field in ("ssid", "bssid"):
         old, new = event.get(field), network.get(field)
-        if old and new and old.lower() != new.lower:
+        if old and new and old.lower() != new.lower():
             return False
     return True
 
