@@ -16,7 +16,6 @@ DEFAULT_SETTINGS = {
     "cert_hosts": DEFAULT_HOSTS,
     "dns_domains": DEFAULT_HOSTS,
     "demo_mode": False,
-    "use_history": False,  # citim istoricul browserului doar cu acordul utilizatorului
 }
 
 # Mai multe thread-uri scriu in acelasi timp; Lock-ul le pune la rand,
