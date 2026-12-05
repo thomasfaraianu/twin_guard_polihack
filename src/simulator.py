@@ -120,12 +120,9 @@ def test_certificate():
 
 
 def simulate_evil_twin():
-
-    settings = load_settings()
-
-    settings["demo_mode"] = True
-
-    save_settings(settings)
+    # Nu mai porneste modul demonstrativ: alerta scrisa aici (clona fara parola)
+    # nu deconecteaza oricum, iar modul demo ar bloca deconectarea reala la
+    # atacul cu certificat fals. Modul demo se schimba doar din dashboard.
 
     # clona simulata copiaza reteaua la care esti conectat acum
     ssid = "Polihack-Echipa"
