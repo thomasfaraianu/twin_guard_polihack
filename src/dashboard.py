@@ -332,6 +332,18 @@ def original_name(event, known):
     )
 
 
+def domain_summary():
+    """(numar site-uri populare verificate, site-urile personale salvate) sau None."""
+    try:
+        common_list = call_real(
+            "domains", "select_domains", {**load_settings(), "use_history": False}
+        )
+        personal = call_real("domains", "load_personal_domains")
+    except LookupError:
+        return None
+    return len(common_list), personal
+
+
 def reset_events():
     events_file = Path(__file__).resolve().parent.parent / "data" / "events.jsonl"
     if events_file.exists():
@@ -662,6 +674,45 @@ with st.sidebar:
         args=("demo_mode",),
         help="Deconectarea doar se simulează. Oprește-l după demo.",
     )
+
+    st.divider()
+    st.subheader("Site-uri verificate")
+    st.toggle(
+        ":material/history: Folosește site-urile mele frecvente",
+        value=settings.get("use_history", False),
+        key="use_history",
+        on_change=save_toggle,
+        args=("use_history",),
+        help=(
+            "Citește local istoricul browserului și păstrează doar numele celor mai "
+            "vizitate 20 de site-uri și numărul de vizite. Nu păstrăm adrese, căutări "
+            "sau parole și nu trimitem istoricul nicăieri."
+        ),
+    )
+    domain_info = domain_summary()
+    if domain_info is not None:
+        common_count, personal = domain_info
+        text = f"Verificăm {common_count} site-uri populare"
+        if st.session_state.get("use_history"):
+            text += (
+                f" + {len(personal)} ale tale"
+                if personal
+                else " + ale tale (se calculează la următoarea verificare)"
+            )
+        st.caption(text + ".")
+        if personal:
+
+            def forget_my_sites():
+                call_real("domains", "forget_personal_domains")
+                st.session_state["use_history"] = False
+                save_toggle("use_history")
+
+            st.button(
+                "Șterge site-urile mele",
+                icon=":material/delete:",
+                width="stretch",
+                on_click=forget_my_sites,
+            )
 
     st.divider()
     st.subheader("Demo")
