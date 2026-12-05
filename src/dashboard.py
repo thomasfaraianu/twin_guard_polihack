@@ -19,6 +19,7 @@ from common import load_settings, log_event, read_events, save_settings
 from risk_engine import (
     POINTS,
     SEVERE,
+    WINDOW_SECONDS,
     current_threats,
     recent_events,
     risk_level,
@@ -386,6 +387,53 @@ def short_time(value):
     if moment.date() == datetime.now().date():
         return moment.strftime("%H:%M:%S")
     return moment.strftime("%d.%m %H:%M")
+
+
+def group_incidents(events, gap_seconds=WINDOW_SECONDS):
+    """Grupeaza alertele repetate in incidente.
+
+    Detectoarele rescriu o alerta la ~10 s cat timp problema exista, ca scorul
+    (ultimele 30 s) sa ramana aprins. Alertele cu acelasi tip, aceeasi retea si
+    acelasi router, la mai putin de gap_seconds una de alta, sunt un singur
+    incident. Fiecare deconectare automata ramane un incident separat.
+    Intoarce lista incidentelor, in ordine cronologica.
+    """
+    incidents = []
+    last_by_key = {}
+    for event in events:
+        try:
+            moment = datetime.fromisoformat(event["time"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        key = (event.get("type"), event.get("ssid"), event.get("bssid"))
+        incident = last_by_key.get(key)
+        if (
+            incident is not None
+            and event.get("type") != "auto_disconnect"
+            and (moment - incident["last"]).total_seconds() <= gap_seconds
+        ):
+            incident["last"] = moment
+            incident["count"] += 1
+            incident["message"] = event.get("message") or incident["message"]
+            continue
+        incident = {
+            "type": event.get("type"),
+            "ssid": event.get("ssid"),
+            "message": event.get("message") or "",
+            "first": moment,
+            "last": moment,
+            "count": 1,
+        }
+        incidents.append(incident)
+        last_by_key[key] = incident
+    return incidents
+
+
+def duration_text(seconds):
+    seconds = int(seconds)
+    if seconds < 60:
+        return f"{seconds} s"
+    return f"{seconds // 60} min {seconds % 60:02d} s"
 
 
 def security_text(auth):
@@ -815,35 +863,45 @@ def live_view():
 
     # --- Istoricul alertelor ---
     st.markdown("### :material/history: Istoricul alertelor")
+    incidents = group_incidents(events)
+    now = datetime.now()
+
+    def is_active(incident):
+        return (now - incident["last"]).total_seconds() <= WINDOW_SECONDS
+
     m1, m2, m3 = st.columns(3)
-    m1.metric("Alerte în total", len(events))
-    m2.metric("Pericole grave (ultimele 30 s)", len(threats))
+    m1.metric("Incidente", len(incidents))
+    m2.metric(
+        "Pericole grave active",
+        sum(1 for i in incidents if i["type"] in SEVERE and is_active(i)),
+    )
     m3.metric(
         "Deconectări automate",
-        sum(1 for e in events if e.get("type") == "auto_disconnect"),
+        sum(1 for i in incidents if i["type"] == "auto_disconnect"),
     )
 
-    if events:
+    if incidents:
         st.caption(
-            f"Se afișează cele mai recente {min(10, len(events))} alerte din {len(events)} înregistrate."
+            f"Se afișează cele mai recente {min(10, len(incidents))} incidente din "
+            f"{len(incidents)}. O alertă repetată cât timp problema există "
+            "este un singur incident."
         )
         rows = [
             {
-                "Ora": short_time(e.get("time")),
+                "De la": short_time(i["first"].isoformat()),
+                "Până la": short_time(i["last"].isoformat()),
+                "Durată": duration_text((i["last"] - i["first"]).total_seconds()),
                 "Gravitate": (
                     "GRAV"
-                    if e.get("type") in SEVERE
-                    else (
-                        "REACȚIE"
-                        if e.get("type") == "auto_disconnect"
-                        else "AVERTISMENT"
-                    )
+                    if i["type"] in SEVERE
+                    else ("REACȚIE" if i["type"] == "auto_disconnect" else "AVERTISMENT")
                 ),
-                "Ce s-a întâmplat": event_label(e.get("type")),
-                "Detalii": e.get("message") or "",
-                "Rețea": e.get("ssid") or "",
+                "Ce s-a întâmplat": event_label(i["type"]),
+                "Detalii": i["message"],
+                "Rețea": i["ssid"] or "",
+                "Stare": "ACTIV" if is_active(i) else "încheiat",
             }
-            for e in reversed(events[-10:])
+            for i in reversed(incidents[-10:])
         ]
         st.dataframe(rows, width="stretch", hide_index=True)
     else:
