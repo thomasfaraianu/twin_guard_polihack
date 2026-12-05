@@ -16,35 +16,38 @@ POINTS = {
 SEVERE = {"wifi_fingerprint_mismatch", "dns_mismatch", "cert_mismatch"}
 
 
-WINDOW_MINUTES=5
+WINDOW_MINUTES = 5
+
 
 def recent_events(events=None):
     if events is None:
-        events= read_events()
-    limit=datetime.now()- timedelta(minutes=WINDOW_MINUTES)
-    recent=[]
+        events = read_events()
+    limit = datetime.now() - timedelta(minutes=WINDOW_MINUTES)
+    recent = []
     for event in events:
         try:
-            when =datetime.fromisoformat(event["time"])
-            if when >=limit:
+            when = datetime.fromisoformat(event["time"])
+            if when >= limit:
                 recent.append(event)
-        except(KeyError, TypeError, ValueError):
+        except (KeyError, TypeError, ValueError):
             continue
     return recent
 
+
 def risk_score(events=None):
     """Suma punctelor tipurilor din ultimele 5 minute, fiecare o data, maximum 100."""
-    types={event.get("type")for event in recent_events(events)}
-    score=sum(POINTS.get(t,0)for t in types)
-    return min(score,100)
+    types = {event.get("type") for event in recent_events(events)}
+    score = sum(POINTS.get(t, 0) for t in types)
+    return min(score, 100)
+
 
 def risk_level(score=None):
-    """"verde" sub 30, "galben" 30-59, "rosu" de la 60."""
+    """ "verde" sub 30, "galben" 30-59, "rosu" de la 60."""
     if score is None:
-        score= risk_score()
-    if score >=60:
+        score = risk_score()
+    if score >= 60:
         return "rosu"
-    if score>=30:
+    if score >= 30:
         return "galben"
     return "verde"
 
