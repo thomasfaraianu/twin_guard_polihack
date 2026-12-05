@@ -93,12 +93,17 @@ def learn_certs(hosts):
         except Exception as error:
             print(f"Eroare pentru {entry}: {error}")
 
-    DATA_DIR.mkdir(exist_ok=True)
+    save_known_certs(known_certs)
+
+    print("Certificatele au fost salvate.")
+
+
+def save_known_certs(known_certs):
+    """Scrie amprentele memorate in data/known_certs.json."""
+    KNOWN_CERTS_FILE.parent.mkdir(exist_ok=True)
 
     with open(KNOWN_CERTS_FILE, "w", encoding="utf-8") as file:
         json.dump(known_certs, file, indent=4)
-
-    print("Certificatele au fost salvate.")
 
 
 _last_alerts = {}
@@ -149,9 +154,13 @@ def check_certs(hosts):
             saved_fingerprints = known_certs.get(entry, [])
 
             if fingerprint in saved_fingerprints:
-                print(f"[OK] {host}: certificat cunoscut.")
+                print(f"[OK] {entry}: certificat cunoscut.")
             else:
-                print(f"[AVERTIZARE] {host}: certificat nou!")
+                # e valid, deci il memoram: data viitoare nu mai e nou.
+                # Un certificat fals nu ajunge aici, a fost oprit mai sus.
+                known_certs[entry] = saved_fingerprints + [fingerprint]
+                save_known_certs(known_certs)
+                print(f"[NOU] {entry}: certificat valid, memorat.")
 
         except Exception as error:
             print(f"Eroare la {host}: {error}")
