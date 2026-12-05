@@ -523,6 +523,51 @@ st.markdown(
 # BARA LATERALA: ACTIUNI
 # ==============================================================================
 
+
+@st.fragment(run_every=2)
+def cert_attack_panel():
+    """Butonul pentru atacul cu certificat fals; starea se actualizeaza la 2 s.
+
+    Atacatorul e simulat (server local), dar detectarea si deconectarea sunt
+    cele reale, facute de main.py.
+    """
+    try:
+        remaining = call_real("simulator", "cert_attack_remaining")
+    except LookupError:
+        return  # simulatorul lipseste: nu aratam butonul
+
+    if remaining is None:
+        if st.button(
+            "Simulează certificat fals", icon=":material/lock_open:", width="stretch"
+        ):
+            try:
+                call_real("simulator", "start_cert_attack")
+                st.toast(
+                    "[SIMULARE] Atacator cu certificat fals pornit.",
+                    icon=":material/lock_open:",
+                )
+            except OSError:
+                st.toast(
+                    "Portul 8443 e ocupat. Închide simulator.py și încearcă din nou.",
+                    icon=":material/warning:",
+                )
+            st.rerun(scope="fragment")
+    else:
+        st.info(
+            f"[SIMULARE] Atac cu certificat fals activ ({remaining} s). "
+            "Detectarea durează până la ~10 s; main.py trebuie să fie pornit.",
+            icon=":material/lock_open:",
+        )
+        if st.button("Oprește atacul", icon=":material/stop_circle:", width="stretch"):
+            call_real("simulator", "stop_cert_attack")
+            st.rerun(scope="fragment")
+
+    if load_settings()["demo_mode"]:
+        st.caption(
+            ":material/info: Mod demonstrativ pornit: deconectarea va fi doar simulată."
+        )
+
+
 settings = load_settings()
 
 with st.sidebar:
@@ -578,6 +623,8 @@ with st.sidebar:
             "[SIMULARE] A fost generată o alertă Evil Twin.",
             icon=":material/bug_report:",
         )
+
+    cert_attack_panel()
 
     if st.button(
         "Resetează istoricul", icon=":material/delete_sweep:", width="stretch"
