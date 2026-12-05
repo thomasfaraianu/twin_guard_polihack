@@ -20,6 +20,7 @@ from risk_engine import POINTS, SEVERE, current_threats, risk_level, risk_score
 
 st.set_page_config(page_title="TwinGuard", page_icon=":material/shield:", layout="wide")
 
+
 def render_hero(nivel: str, protection_on: bool):
     # Culorile gradientului se adaptează automat la nivelul de risc
     teme = {
@@ -34,7 +35,7 @@ def render_hero(nivel: str, protection_on: bool):
     dot_glow = "0 0 8px #22c55e" if protection_on else "none"
     dot_html = (
         f'<span style="display:inline-block; width:8px; height:8px; '
-        f'border-radius:50%; background:{dot_color}; box-shadow:{dot_glow}; '
+        f"border-radius:50%; background:{dot_color}; box-shadow:{dot_glow}; "
         f'margin-right:8px; vertical-align:middle;"></span>'
     )
     status_pill = (
@@ -286,35 +287,59 @@ def check_network(network):
         if known is None:
             return {"trusted": None, "reasons": ["Rețeaua nu a fost învățată încă."]}
         if network["bssid"] in known.get("bssids", []):
-            return {"trusted": True, "reasons": ["Routerul și securitatea corespund amprentei salvate."]}
-        return {"trusted": False, "reasons": ["Același nume, dar alt router decât cel învățat."]}
+            return {
+                "trusted": True,
+                "reasons": ["Routerul și securitatea corespund amprentei salvate."],
+            }
+        return {
+            "trusted": False,
+            "reasons": ["Același nume, dar alt router decât cel învățat."],
+        }
 
 
 def simulate_attack():
     try:
         call_real("simulator", "simulate_evil_twin")
     except LookupError:
-        log_event("wifi", "wifi_open_clone",
-                  "[SIMULARE] Polihack-Echipa apare și fără parolă",
-                  "Polihack-Echipa", "de:ad:be:ef:00:01")
-        
+        log_event(
+            "wifi",
+            "wifi_open_clone",
+            "[SIMULARE] Polihack-Echipa apare și fără parolă",
+            "Polihack-Echipa",
+            "de:ad:be:ef:00:01",
+        )
+
+
 def reset_events():
     events_file = Path(__file__).resolve().parent.parent / "data" / "events.jsonl"
     if events_file.exists():
         events_file.write_text("", encoding="utf-8")
     st.session_state.pop("demo_known", None)
 
+
 # ==============================================================================
 # TEXTE PE INTELESUL ORICUI
 # ==============================================================================
 
 LEVELS = {
-    "verde": {"color": "#16a34a", "soft": "#dcfce7", "title": "Ești în siguranță",
-              "text": "Nu am găsit semne de rețea falsă."},
-    "galben": {"color": "#d97706", "soft": "#fef3c7", "title": "Atenție",
-               "text": "În jur există o rețea suspectă. Nu te conecta la rețele fără parolă."},
-    "rosu": {"color": "#dc2626", "soft": "#fee2e2", "title": "Pericol",
-             "text": "Rețeaua pare falsă. TwinGuard te poate deconecta automat."},
+    "verde": {
+        "color": "#16a34a",
+        "soft": "#dcfce7",
+        "title": "Ești în siguranță",
+        "text": "Nu am găsit semne de rețea falsă.",
+    },
+    "galben": {
+        "color": "#d97706",
+        "soft": "#fef3c7",
+        "title": "Atenție",
+        "text": "În jur există o rețea suspectă. Nu te conecta la rețele fără parolă.",
+    },
+    "rosu": {
+        "color": "#dc2626",
+        "soft": "#fee2e2",
+        "title": "Pericol",
+        "text": "Rețeaua pare falsă. TwinGuard te poate deconecta automat.",
+    },
 }
 
 EVENT_NAMES = {
@@ -353,7 +378,8 @@ def security_text(auth):
 # ASPECT
 # ==============================================================================
 
-st.markdown("""
+st.markdown(
+    """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 
@@ -466,7 +492,9 @@ st.markdown("""
     z-index: -1;
 }
 </style>
-""", unsafe_allow_html=True)
+""",
+    unsafe_allow_html=True,
+)
 
 
 # ==============================================================================
@@ -480,37 +508,58 @@ with st.sidebar:
     st.caption("Protecție împotriva rețelelor Wi-Fi false")
 
     st.subheader("Acțiuni")
-    if st.button("Învață rețeaua curentă", icon=":material/bookmark_add:", width="stretch", type="primary"):
+    if st.button(
+        "Învață rețeaua curentă",
+        icon=":material/bookmark_add:",
+        width="stretch",
+        type="primary",
+    ):
         network = get_connection()
         if network:
-            try:
-                learn_network(network)
-                st.toast(f"Rețeaua „{network['ssid']}” a fost salvată ca de încredere.", icon=":material/check_circle:")
-            except ValueError:
-                st.toast(f"„{network['ssid']}” e salvată deja cu altă securitate. "
-                         "Poate fi o clonă: nu am învățat-o.", icon=":material/gpp_bad:")
+            learn_network(network)
+            st.toast(
+                f"Rețeaua „{network['ssid']}” a fost salvată ca de încredere.",
+                icon=":material/check_circle:",
+            )
         else:
-            st.toast("Conectează-te mai întâi la o rețea Wi-Fi.", icon=":material/warning:")
+            st.toast(
+                "Conectează-te mai întâi la o rețea Wi-Fi.", icon=":material/warning:"
+            )
 
     def save_toggle(name):
         current = load_settings()
         current[name] = st.session_state[name]
         save_settings(current)
 
-    st.toggle(":material/security: Protecție automată", value=settings["protection_on"],
-              key="protection_on", on_change=save_toggle, args=("protection_on",),
-              help="Deconectează laptopul când apare un pericol grav.")
-    st.toggle(":material/science: Mod demonstrativ", value=settings["demo_mode"],
-              key="demo_mode", on_change=save_toggle, args=("demo_mode",),
-              help="Deconectarea doar se simulează. Oprește-l după demo.")
+    st.toggle(
+        ":material/security: Protecție automată",
+        value=settings["protection_on"],
+        key="protection_on",
+        on_change=save_toggle,
+        args=("protection_on",),
+        help="Deconectează laptopul când apare un pericol grav.",
+    )
+    st.toggle(
+        ":material/science: Mod demonstrativ",
+        value=settings["demo_mode"],
+        key="demo_mode",
+        on_change=save_toggle,
+        args=("demo_mode",),
+        help="Deconectarea doar se simulează. Oprește-l după demo.",
+    )
 
     st.divider()
     st.subheader("Demo")
     if st.button("Simulează Evil Twin", icon=":material/bug_report:", width="stretch"):
         simulate_attack()
-        st.toast("[SIMULARE] A fost generată o alertă Evil Twin.", icon=":material/bug_report:")
+        st.toast(
+            "[SIMULARE] A fost generată o alertă Evil Twin.",
+            icon=":material/bug_report:",
+        )
 
-    if st.button("Resetează istoricul", icon=":material/delete_sweep:", width="stretch"):
+    if st.button(
+        "Resetează istoricul", icon=":material/delete_sweep:", width="stretch"
+    ):
         reset_events()
         st.toast("Istoricul de alerte a fost golit.", icon=":material/delete_sweep:")
         st.rerun()
@@ -526,6 +575,7 @@ with st.sidebar:
 # ==============================================================================
 # ECRANUL PRINCIPAL (se reimprospateaza singur la 3 secunde)
 # ==============================================================================
+
 
 @st.fragment(run_every=3)
 def live_view():
@@ -545,11 +595,16 @@ def live_view():
     left, right = st.columns([3, 2], vertical_alignment="bottom")
     left.markdown("## Starea conexiunii")
     badges = []
-    badges.append(":green-badge[Protecție PORNITĂ]" if settings_now["protection_on"]
-                  else ":red-badge[Protecție OPRITĂ]")
+    badges.append(
+        ":green-badge[Protecție PORNITĂ]"
+        if settings_now["protection_on"]
+        else ":red-badge[Protecție OPRITĂ]"
+    )
     if settings_now["demo_mode"]:
         badges.append(":orange-badge[Mod demonstrativ]")
-    right.markdown(" ".join(badges) + f"  \n:gray[Actualizat la {datetime.now():%H:%M:%S}]")
+    right.markdown(
+        " ".join(badges) + f"  \n:gray[Actualizat la {datetime.now():%H:%M:%S}]"
+    )
 
     # --- Scorul si reteaua curenta ---
     score_col, network_col = st.columns([2, 3], gap="large")
@@ -564,10 +619,13 @@ def live_view():
                 x = 140 + radius * math.cos(angle)
                 y = 140 + radius * math.sin(angle)
                 color = "#5A8CEF" if radius == 112 else "#4B7A63"
-                target.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3.4" fill="{color}" opacity=".8"/>')
+                target.append(
+                    f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3.4" fill="{color}" opacity=".8"/>'
+                )
         dots_svg = "".join(outer_dots + inner_dots)
         safe_score = max(0, min(100, int(score)))
-        st.markdown(f"""
+        st.markdown(
+            f"""
         <div class="tg-risk-card tg-beam" style="--beam-c1:{style['color']}; --beam-c2:#5A8CEF;">
           <div class="tg-risk-head">
             <div class="tg-risk-kicker">Scor de risc</div>
@@ -592,24 +650,34 @@ def live_view():
             <span class="tg-risk-footer-value">Ultimele 5 minute</span>
           </div>
         </div>
-        """, unsafe_allow_html=True)
+        """,
+            unsafe_allow_html=True,
+        )
 
     with network_col, st.container(border=True):
         st.markdown("**:material/wifi: Rețeaua la care ești conectat**")
         if network is None:
             error = st.session_state.get("scanner_error")
-            st.info(error or "Laptopul nu este conectat la nicio rețea Wi-Fi.", icon=":material/wifi_off:")
+            st.info(
+                error or "Laptopul nu este conectat la nicio rețea Wi-Fi.",
+                icon=":material/wifi_off:",
+            )
         else:
             verdict = check_network(network)
             trusted = verdict.get("trusted")
             st.markdown(f"### {network.get('ssid') or 'rețea ascunsă'}")
-            st.markdown(f"**Parolă:** {security_text(network.get('auth'))}  \n"
-                        f"**Semnal:** {network.get('signal', '–')}%  \n"
-                        f"**Router (BSSID):** `{network.get('bssid', '–')}`")
+            st.markdown(
+                f"**Parolă:** {security_text(network.get('auth'))}  \n"
+                f"**Semnal:** {network.get('signal', '–')}%  \n"
+                f"**Router (BSSID):** `{network.get('bssid', '–')}`"
+            )
             if trusted is True:
                 st.success("**De încredere**", icon=":material/verified_user:")
             elif trusted is None:
-                st.warning("**Necunoscută** — nu ai învățat această rețea", icon=":material/help:")
+                st.warning(
+                    "**Necunoscută** — nu ai învățat această rețea",
+                    icon=":material/help:",
+                )
             else:
                 st.error("**Suspectă**", icon=":material/gpp_bad:")
             for reason in verdict.get("reasons", []):
@@ -617,56 +685,96 @@ def live_view():
 
     # --- Comparatia retea reala / clona ---
     st.markdown("### :material/compare_arrows: Rețeaua reală și clona ei")
-    clone = next((e for e in reversed(events)
-                  if e.get("type") in ("wifi_open_clone", "wifi_duplicate",
-                                       "wifi_fingerprint_mismatch")), None)
+    clone = next(
+        (
+            e
+            for e in reversed(events)
+            if e.get("type")
+            in ("wifi_open_clone", "wifi_duplicate", "wifi_fingerprint_mismatch")
+        ),
+        None,
+    )
     if clone is None:
-        st.info("Nu a fost detectată nicio copie a rețelelor tale.", icon=":material/check_circle:")
+        st.info(
+            "Nu a fost detectată nicio copie a rețelelor tale.",
+            icon=":material/check_circle:",
+        )
     else:
         known = get_known().get(clone.get("ssid"), {})
         is_sim = "[SIMULARE]" in (clone.get("message") or "")
         real_col, fake_col = st.columns(2, gap="large")
         with real_col, st.container(border=True):
-            st.markdown("#### :green[:material/verified_user:] Rețeaua pe care o cunoști")
+            st.markdown(
+                "#### :green[:material/verified_user:] Rețeaua pe care o cunoști"
+            )
             st.markdown(f"**Nume:** {clone.get('ssid') or '–'}")
-            st.markdown(f"**Parolă:** {security_text(known.get('auth') or 'WPA2-Personal')}")
-            routers = ", ".join(f"`{b}`" for b in known.get("bssids", [])) or "neînvățat încă"
+            st.markdown(
+                f"**Parolă:** {security_text(known.get('auth') or 'WPA2-Personal')}"
+            )
+            routers = (
+                ", ".join(f"`{b}`" for b in known.get("bssids", [])) or "neînvățat încă"
+            )
             st.markdown(f"**Router:** {routers}")
         with fake_col, st.container(border=True):
-            st.markdown("#### :red[:material/gpp_bad:] Clona detectată" + (" [SIMULARE]" if is_sim else ""))
-            st.markdown(f"**Nume:** {clone.get('ssid') or '–'} — *identic, ca să te păcălească*")
+            st.markdown(
+                "#### :red[:material/gpp_bad:] Clona detectată"
+                + (" [SIMULARE]" if is_sim else "")
+            )
+            st.markdown(
+                f"**Nume:** {clone.get('ssid') or '–'} — *identic, ca să te păcălească*"
+            )
             if clone.get("type") == "wifi_open_clone":
-                st.markdown("**Parolă:** :red[**fără parolă** — oricine se poate conecta]")
+                st.markdown(
+                    "**Parolă:** :red[**fără parolă** — oricine se poate conecta]"
+                )
             else:
                 st.markdown("**Parolă:** aceeași securitate")
-            st.markdown(f"**Router:** :red[**necunoscut**] `{clone.get('bssid') or '–'}`")
+            st.markdown(
+                f"**Router:** :red[**necunoscut**] `{clone.get('bssid') or '–'}`"
+            )
             st.caption(f"Văzută la {short_time(clone.get('time'))}")
-            
-   # --- Istoricul alertelor ---
+
+    # --- Istoricul alertelor ---
     st.markdown("### :material/history: Istoricul alertelor")
     m1, m2, m3 = st.columns(3)
     m1.metric("Alerte în total", len(events))
     m2.metric("Pericole grave (ultimele 5 min)", len(threats))
-    m3.metric("Deconectări automate",
-              sum(1 for e in events if e.get("type") == "auto_disconnect"))
+    m3.metric(
+        "Deconectări automate",
+        sum(1 for e in events if e.get("type") == "auto_disconnect"),
+    )
 
     if events:
-        st.caption(f"Se afișează cele mai recente {min(10, len(events))} alerte din {len(events)} înregistrate.")
-        rows = [{
-            "Ora": short_time(e.get("time")),
-            "Gravitate": "GRAV" if e.get("type") in SEVERE
-                         else ("REACȚIE" if e.get("type") == "auto_disconnect" else "AVERTISMENT"),
-            "Ce s-a întâmplat": event_label(e.get("type")),
-            "Detalii": e.get("message") or "",
-            "Rețea": e.get("ssid") or "",
-        } for e in reversed(events[-10:])]
+        st.caption(
+            f"Se afișează cele mai recente {min(10, len(events))} alerte din {len(events)} înregistrate."
+        )
+        rows = [
+            {
+                "Ora": short_time(e.get("time")),
+                "Gravitate": (
+                    "GRAV"
+                    if e.get("type") in SEVERE
+                    else (
+                        "REACȚIE"
+                        if e.get("type") == "auto_disconnect"
+                        else "AVERTISMENT"
+                    )
+                ),
+                "Ce s-a întâmplat": event_label(e.get("type")),
+                "Detalii": e.get("message") or "",
+                "Rețea": e.get("ssid") or "",
+            }
+            for e in reversed(events[-10:])
+        ]
         st.dataframe(rows, width="stretch", hide_index=True)
     else:
         st.caption("Nu există alerte înregistrate.")
 
     if missing_modules:
-        st.caption(":material/info: Date demonstrative pentru modulele încă neterminate: "
-                   + ", ".join(sorted(missing_modules)))
+        st.caption(
+            ":material/info: Date demonstrative pentru modulele încă neterminate: "
+            + ", ".join(sorted(missing_modules))
+        )
 
 
 live_view()
