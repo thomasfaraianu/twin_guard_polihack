@@ -18,9 +18,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import load_settings, log_event, read_events, save_settings
 from risk_engine import POINTS, SEVERE, current_threats, risk_level, risk_score
 
-st.set_page_config(page_title="TwinGuard", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="TwinGuard", page_icon=":material/shield:", layout="wide")
 
-def render_hero(scor: int, nivel: str, protection_on: bool):
+def render_hero(nivel: str, protection_on: bool):
     # Culorile gradientului se adaptează automat la nivelul de risc
     teme = {
         "verde": ("#10b981", "#3b82f6", "#22c55e", "SISTEM SIGUR"),
@@ -30,10 +30,17 @@ def render_hero(scor: int, nivel: str, protection_on: bool):
     grad_from, grad_to, accent, eticheta = teme.get(
         nivel, ("#6366f1", "#a855f7", "#a1a1aa", nivel.upper())
     )
+    dot_color = "#22c55e" if protection_on else "#71717a"
+    dot_glow = "0 0 8px #22c55e" if protection_on else "none"
+    dot_html = (
+        f'<span style="display:inline-block; width:8px; height:8px; '
+        f'border-radius:50%; background:{dot_color}; box-shadow:{dot_glow}; '
+        f'margin-right:8px; vertical-align:middle;"></span>'
+    )
     status_pill = (
-        "🟢 Protecție automată PORNITĂ"
+        f"{dot_html}Protecție automată PORNITĂ"
         if protection_on
-        else "⚪ Protecție automată OPRITĂ"
+        else f"{dot_html}Protecție automată OPRITĂ"
     )
 
     st.markdown(
@@ -83,40 +90,71 @@ def render_hero(scor: int, nivel: str, protection_on: bool):
                 border: 1px solid rgba(255, 255, 255, 0.14);
                 margin-bottom: 18px;
             }}
-            .tg-hero-title {{
-                font-size: 52px;
+            .tg-sdt {{
+                display: flex;
+                justify-content: center;
+                margin: 0 auto;
+                cursor: default;
+                user-select: none;
+            }}
+            .tg-sdt-svg {{
+                width: min(100%, 520px);
+                height: auto;
+                overflow: visible;
+                display: block;
+            }}
+            .tg-sdt-text {{
+                font-family: 'Poppins', sans-serif;
+                font-size: 86px;
                 font-weight: 700;
                 letter-spacing: -0.03em;
-                color: #fafafa;
-                margin: 0;
-                line-height: 1.1;
+            }}
+            .tg-sdt-stroke {{
+                stroke-dasharray: 460;
+                stroke-dashoffset: 460;
+                animation: tg-sdt-draw 1.6s cubic-bezier(0.55, 0.06, 0.35, 1) 0.15s forwards;
+            }}
+            .tg-sdt-tip {{
+                stroke-dasharray: 16 460;
+                stroke-dashoffset: 460;
+                opacity: 0;
+                animation: tg-sdt-tip 1.6s cubic-bezier(0.55, 0.06, 0.35, 1) 0.15s forwards;
+            }}
+            .tg-sdt-rise {{
+                animation: tg-sdt-rise 1.4s cubic-bezier(0.3, 0, 0.2, 1) 0.75s both;
+            }}
+            .tg-sdt-wave {{
+                animation: tg-sdt-wave 2.4s linear infinite;
+            }}
+            .tg-sdt-hover {{
+                transform: translateY(0px);
+                transition: transform 0.9s cubic-bezier(0.3, 0, 0.2, 1);
+            }}
+            .tg-sdt:hover .tg-sdt-hover {{
+                transform: translateY(125px);
+            }}
+            @keyframes tg-sdt-draw {{
+                to {{ stroke-dashoffset: 0; }}
+            }}
+            @keyframes tg-sdt-tip {{
+                0%   {{ stroke-dashoffset: 460; opacity: 0; }}
+                10%  {{ opacity: 1; }}
+                85%  {{ opacity: 1; }}
+                100% {{ stroke-dashoffset: -16; opacity: 0; }}
+            }}
+            @keyframes tg-sdt-rise {{
+                0%   {{ transform: translateY(115px); }}
+                100% {{ transform: translateY(-15px); }}
+            }}
+            @keyframes tg-sdt-wave {{
+                0%   {{ transform: translateX(0px); }}
+                100% {{ transform: translateX(-320px); }}
             }}
             .tg-desc {{
                 font-size: 16px;
                 color: #a1a1aa;
                 margin: 14px auto 26px auto;
                 max-width: 560px;
-            }}
-            .tg-score-box {{
-                display: inline-flex;
-                align-items: center;
-                gap: 16px;
-                padding: 12px 24px;
-                border-radius: 14px;
-                background: rgba(9, 9, 11, 0.75);
-                border: 1px solid {accent};
-                box-shadow: 0 0 28px -6px {accent};
-            }}
-            .tg-score-num {{
-                font-size: 32px;
-                font-weight: 700;
-                color: {accent};
-            }}
-            .tg-score-label {{
-                text-align: left;
-                font-size: 13px;
-                color: #d4d4d8;
-                line-height: 1.3;
             }}
             /* Carduri mai curate pentru metricele Streamlit de dedesubt */
             div[data-testid="stMetric"] {{
@@ -125,24 +163,52 @@ def render_hero(scor: int, nivel: str, protection_on: bool):
                 padding: 14px 18px;
                 border-radius: 12px;
             }}
+            /* Ascunde linkul-ancoră pe care Streamlit îl adaugă titlurilor. */
+            div[data-testid="stMarkdownContainer"] h1 a,
+            div[data-testid="stMarkdownContainer"] h2 a,
+            div[data-testid="stMarkdownContainer"] h3 a {{
+                display: none !important;
+            }}
         </style>
 
-        <div class="tg-hero tg-beam" style="--beam-c1: {grad_from}; --beam-c2: {grad_to};">
+        <div class="tg-hero">
             <div class="tg-blob"></div>
             <div class="tg-content">
                 <div class="tg-pill">{status_pill} &nbsp;•&nbsp; Evil Twin Wi-Fi Defense</div>
-                <h1 class="tg-hero-title">TwinGuard</h1>
+                <div class="tg-sdt" aria-label="TwinGuard">
+                    <svg class="tg-sdt-svg" viewBox="0 0 640 120" role="img">
+                        <defs>
+                            <filter id="tg-sdt-glow" x="-10%" y="-20%" width="120%" height="140%">
+                                <feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="halo" />
+                                <feMerge>
+                                    <feMergeNode in="halo" />
+                                    <feMergeNode in="halo" />
+                                    <feMergeNode in="SourceGraphic" />
+                                </feMerge>
+                            </filter>
+                            <mask id="tg-sdt-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="120">
+                                <g class="tg-sdt-hover">
+                                    <g class="tg-sdt-rise">
+                                        <path class="tg-sdt-wave" fill="#ffffff"
+                                              d="M0 12 Q80 0 160 12 T320 12 T480 12 T640 12 T800 12 T960 12 T1120 12 T1280 12 L1280 160 L0 160 Z" />
+                                    </g>
+                                </g>
+                            </mask>
+                        </defs>
+                        <g mask="url(#tg-sdt-mask)">
+                            <text class="tg-sdt-text" x="320" y="92" text-anchor="middle" fill="#fafafa">TwinGuard</text>
+                        </g>
+                        <text class="tg-sdt-text tg-sdt-stroke" x="320" y="92" text-anchor="middle"
+                              fill="none" stroke="#fafafa" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">TwinGuard</text>
+                        <text class="tg-sdt-text tg-sdt-tip" x="320" y="92" text-anchor="middle"
+                              fill="none" stroke="{accent}" stroke-width="3.6" stroke-linecap="round"
+                              filter="url(#tg-sdt-glow)">TwinGuard</text>
+                    </svg>
+                </div>
                 <p class="tg-desc">
                     Detectare în timp real a rețelelor Wi-Fi false, verificarea amprentei routerului
                     și deconectare automată înainte ca traficul tău să fie interceptat.
                 </p>
-                <div class="tg-score-box">
-                    <div class="tg-score-num">{scor}<span style="font-size:16px; color:#71717a;">/100</span></div>
-                    <div class="tg-score-label">
-                        <strong style="color:{accent};">{eticheta}</strong><br/>
-                        Scor de risc curent (ultimele 5 min)
-                    </div>
-                </div>
             </div>
         </div>
         """,
@@ -231,7 +297,12 @@ def simulate_attack():
         log_event("wifi", "wifi_open_clone",
                   "[SIMULARE] Polihack-Echipa apare și fără parolă",
                   "Polihack-Echipa", "de:ad:be:ef:00:01")
-
+        
+def reset_events():
+    events_file = Path(__file__).resolve().parent.parent / "data" / "events.jsonl"
+    if events_file.exists():
+        events_file.write_text("", encoding="utf-8")
+    st.session_state.pop("demo_known", None)
 
 # ==============================================================================
 # TEXTE PE INTELESUL ORICUI
@@ -284,6 +355,28 @@ def security_text(auth):
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+[data-testid="stMain"] {
+    --font: 'Poppins', sans-serif;
+    font-family: 'Poppins', sans-serif;
+}
+
+[data-testid="stMain"] h1,
+[data-testid="stMain"] h2,
+[data-testid="stMain"] h3,
+[data-testid="stMain"] h4,
+[data-testid="stMain"] p,
+[data-testid="stMain"] li,
+[data-testid="stMain"] [data-testid="stMetricValue"],
+[data-testid="stMain"] [data-testid="stMetricLabel"],
+[data-testid="stMain"] .tg-hero,
+[data-testid="stMain"] .tg-risk-card {
+    font-family: 'Poppins', sans-serif;
+}
+[data-testid="stToolbar"] {
+    display: none;
+}
 .block-container {padding-top: 2rem; max-width: 1200px;}
 .tg-risk-card {position:relative; isolation:isolate; overflow:hidden; min-height:390px; padding:18px 20px 16px; border-radius:18px; color:#f4f4f5; background:linear-gradient(155deg,#151923 0%,#0b0d12 72%); border:1px solid rgba(255,255,255,.1); box-shadow:0 16px 42px rgba(0,0,0,.2);}
 .tg-risk-head {position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px;}
@@ -383,42 +476,47 @@ st.markdown("""
 settings = load_settings()
 
 with st.sidebar:
-    st.title("🛡️ TwinGuard")
+    st.title(":material/shield: TwinGuard")
     st.caption("Protecție împotriva rețelelor Wi-Fi false")
 
     st.subheader("Acțiuni")
-    if st.button("💾 Învață rețeaua curentă", width="stretch", type="primary"):
+    if st.button("Învață rețeaua curentă", icon=":material/bookmark_add:", width="stretch", type="primary"):
         network = get_connection()
         if network:
             try:
                 learn_network(network)
-                st.toast(f"Rețeaua „{network['ssid']}” a fost salvată ca de încredere.", icon="✅")
+                st.toast(f"Rețeaua „{network['ssid']}” a fost salvată ca de încredere.", icon=":material/check_circle:")
             except ValueError:
                 st.toast(f"„{network['ssid']}” e salvată deja cu altă securitate. "
-                         "Poate fi o clonă: nu am învățat-o.", icon="🚨")
+                         "Poate fi o clonă: nu am învățat-o.", icon=":material/gpp_bad:")
         else:
-            st.toast("Conectează-te mai întâi la o rețea Wi-Fi.", icon="⚠️")
+            st.toast("Conectează-te mai întâi la o rețea Wi-Fi.", icon=":material/warning:")
 
     def save_toggle(name):
         current = load_settings()
         current[name] = st.session_state[name]
         save_settings(current)
 
-    st.toggle("🛡️ Protecție automată", value=settings["protection_on"],
+    st.toggle(":material/security: Protecție automată", value=settings["protection_on"],
               key="protection_on", on_change=save_toggle, args=("protection_on",),
               help="Deconectează laptopul când apare un pericol grav.")
-    st.toggle("🎭 Mod demonstrativ", value=settings["demo_mode"],
+    st.toggle(":material/science: Mod demonstrativ", value=settings["demo_mode"],
               key="demo_mode", on_change=save_toggle, args=("demo_mode",),
               help="Deconectarea doar se simulează. Oprește-l după demo.")
 
     st.divider()
     st.subheader("Demo")
-    if st.button("🧪 Simulează Evil Twin", width="stretch"):
+    if st.button("Simulează Evil Twin", icon=":material/bug_report:", width="stretch"):
         simulate_attack()
-        st.toast("[SIMULARE] A fost generată o alertă Evil Twin.", icon="🧪")
+        st.toast("[SIMULARE] A fost generată o alertă Evil Twin.", icon=":material/bug_report:")
+
+    if st.button("Resetează istoricul", icon=":material/delete_sweep:", width="stretch"):
+        reset_events()
+        st.toast("Istoricul de alerte a fost golit.", icon=":material/delete_sweep:")
+        st.rerun()
 
     st.divider()
-    with st.expander("Ce înseamnă punctele"):
+    with st.expander("Ce înseamnă punctele", icon=":material/info:"):
         for event_type, points in POINTS.items():
             if points:
                 mark = " · deconectează" if event_type in SEVERE else ""
@@ -441,7 +539,7 @@ def live_view():
     threats = current_threats(events)
     network = get_connection()
     settings_now = load_settings()
-    render_hero(score, level, settings_now["protection_on"])
+    render_hero(level, settings_now["protection_on"])
 
     # --- Antet ---
     left, right = st.columns([3, 2], vertical_alignment="bottom")
@@ -497,10 +595,10 @@ def live_view():
         """, unsafe_allow_html=True)
 
     with network_col, st.container(border=True):
-        st.markdown("**📡 Rețeaua la care ești conectat**")
+        st.markdown("**:material/wifi: Rețeaua la care ești conectat**")
         if network is None:
             error = st.session_state.get("scanner_error")
-            st.info(error or "Laptopul nu este conectat la nicio rețea Wi-Fi.")
+            st.info(error or "Laptopul nu este conectat la nicio rețea Wi-Fi.", icon=":material/wifi_off:")
         else:
             verdict = check_network(network)
             trusted = verdict.get("trusted")
@@ -509,33 +607,33 @@ def live_view():
                         f"**Semnal:** {network.get('signal', '–')}%  \n"
                         f"**Router (BSSID):** `{network.get('bssid', '–')}`")
             if trusted is True:
-                st.success("✅ **De încredere**")
+                st.success("**De încredere**", icon=":material/verified_user:")
             elif trusted is None:
-                st.warning("❓ **Necunoscută** — nu ai învățat această rețea")
+                st.warning("**Necunoscută** — nu ai învățat această rețea", icon=":material/help:")
             else:
-                st.error("🚨 **Suspectă**")
+                st.error("**Suspectă**", icon=":material/gpp_bad:")
             for reason in verdict.get("reasons", []):
                 st.markdown(f"- {reason}")
 
     # --- Comparatia retea reala / clona ---
-    st.markdown("### 🔍 Rețeaua reală și clona ei")
+    st.markdown("### :material/compare_arrows: Rețeaua reală și clona ei")
     clone = next((e for e in reversed(events)
                   if e.get("type") in ("wifi_open_clone", "wifi_duplicate",
                                        "wifi_fingerprint_mismatch")), None)
     if clone is None:
-        st.info("Nu a fost detectată nicio copie a rețelelor tale.")
+        st.info("Nu a fost detectată nicio copie a rețelelor tale.", icon=":material/check_circle:")
     else:
         known = get_known().get(clone.get("ssid"), {})
         is_sim = "[SIMULARE]" in (clone.get("message") or "")
         real_col, fake_col = st.columns(2, gap="large")
         with real_col, st.container(border=True):
-            st.markdown("#### ✅ Rețeaua pe care o cunoști")
+            st.markdown("#### :green[:material/verified_user:] Rețeaua pe care o cunoști")
             st.markdown(f"**Nume:** {clone.get('ssid') or '–'}")
             st.markdown(f"**Parolă:** {security_text(known.get('auth') or 'WPA2-Personal')}")
             routers = ", ".join(f"`{b}`" for b in known.get("bssids", [])) or "neînvățat încă"
             st.markdown(f"**Router:** {routers}")
         with fake_col, st.container(border=True):
-            st.markdown("#### 🚨 Clona detectată" + (" [SIMULARE]" if is_sim else ""))
+            st.markdown("#### :red[:material/gpp_bad:] Clona detectată" + (" [SIMULARE]" if is_sim else ""))
             st.markdown(f"**Nume:** {clone.get('ssid') or '–'} — *identic, ca să te păcălească*")
             if clone.get("type") == "wifi_open_clone":
                 st.markdown("**Parolă:** :red[**fără parolă** — oricine se poate conecta]")
@@ -543,9 +641,9 @@ def live_view():
                 st.markdown("**Parolă:** aceeași securitate")
             st.markdown(f"**Router:** :red[**necunoscut**] `{clone.get('bssid') or '–'}`")
             st.caption(f"Văzută la {short_time(clone.get('time'))}")
-
-    # --- Istoricul alertelor ---
-    st.markdown("### 📋 Istoricul alertelor")
+            
+   # --- Istoricul alertelor ---
+    st.markdown("### :material/history: Istoricul alertelor")
     m1, m2, m3 = st.columns(3)
     m1.metric("Alerte în total", len(events))
     m2.metric("Pericole grave (ultimele 5 min)", len(threats))
@@ -553,20 +651,21 @@ def live_view():
               sum(1 for e in events if e.get("type") == "auto_disconnect"))
 
     if events:
+        st.caption(f"Se afișează cele mai recente {min(10, len(events))} alerte din {len(events)} înregistrate.")
         rows = [{
             "Ora": short_time(e.get("time")),
-            "Gravitate": "🔴 Grav" if e.get("type") in SEVERE
-                         else ("🛡️ Reacție" if e.get("type") == "auto_disconnect" else "🟡 Avertisment"),
+            "Gravitate": "GRAV" if e.get("type") in SEVERE
+                         else ("REACȚIE" if e.get("type") == "auto_disconnect" else "AVERTISMENT"),
             "Ce s-a întâmplat": event_label(e.get("type")),
             "Detalii": e.get("message") or "",
             "Rețea": e.get("ssid") or "",
-        } for e in reversed(events[-200:])]
+        } for e in reversed(events[-10:])]
         st.dataframe(rows, width="stretch", hide_index=True)
     else:
         st.caption("Nu există alerte înregistrate.")
 
     if missing_modules:
-        st.caption("ℹ️ Date demonstrative pentru modulele încă neterminate: "
+        st.caption(":material/info: Date demonstrative pentru modulele încă neterminate: "
                    + ", ".join(sorted(missing_modules)))
 
 
