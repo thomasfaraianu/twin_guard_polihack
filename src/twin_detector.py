@@ -8,22 +8,29 @@ from fingerprint import load_known
 import time
 
 
+def is_open(auth):
+    """Verifica daca retaua e deschisa."""
+    return (auth or "").strip().lower() in ("open", "deschis")
+
+
 def analyze_nearby(networks):
     """Lista problemelor gasite in retelele din jur."""
+
     known = load_known()
     problems = []
+
     for network in networks:
         ssid = network["ssid"]
         bssid = network["bssid"].lower()
         auth = network["auth"]
-        encryption = network["encryption"]
 
         if ssid not in known:
             continue
+
         profile = known[ssid]
 
-        # verificare clona fara parola
-        if auth.lower() == "open" and profile["auth"].lower() != "open":
+        # Verificare clona fara parola
+        if is_open(auth) and not is_open(profile["auth"]):
             problems.append(
                 {
                     "source": "wifi",
@@ -33,21 +40,19 @@ def analyze_nearby(networks):
                     "bssid": bssid,
                 }
             )
-        # verificare daca bbsidul este necunoscut
-        elif (
-            bssid not in profile["bssids"]
-            and auth == profile["auth"]
-            and encryption == profile["encryption"]
-        ):
+
+        # Verificare daca BSSID-ul este necunoscut
+        elif bssid not in profile["bssids"]:
             problems.append(
                 {
                     "source": "wifi",
                     "type": "wifi_duplicate",
-                    "message": f"BSSID necunoscut pentru retaua {ssid}.",
+                    "message": f"BSSID necunoscut pentru reteaua {ssid}.",
                     "ssid": ssid,
                     "bssid": bssid,
                 }
             )
+
     return problems
 
 
@@ -75,7 +80,7 @@ def check_current(network):
 
     # autentificare
     if auth != profile["auth"]:
-        reasons.append("Metoda de criptare este diferita.")
+        reasons.append("Metoda de autentificare este diferita.")
 
     # Criptare
     if encryption != profile["encryption"]:
@@ -88,46 +93,59 @@ def check_current(network):
 
 def watch(interval=5):
     """Bucla de scanare si analiza; aceeasi alerta cel mult o data pe minut."""
+
     from wifi_scanner import scan_networks, current_connection
     from common import log_event
 
     last_alerts = {}
-    while True:
-        networks = scan_networks()
-        problems = analyze_nearby(networks)
-        current = current_connection()
-        result = check_current(current)
-        if result["trusted"] is False:
-            problems.append(
-                {
-                    "source": "wifi",
-                    "type": "wifi_fingerprint_mismatch",
-                    "message": "; ".join(result["reasons"]),
-                    "ssid": current["ssid"],
-                    "bssid": current["bssid"].lower(),
-                }
-            )
-        for problem in problems:
-            key = (
-                problem["type"],
-                problem["ssid"],
-                problem["bssid"],
-            )
-            now = time.monotonic()
 
-            if key not in last_alerts or now - last_alerts[key] >= 60:
-                log_event(
-                    source=problem["source"],
-                    type=problem["type"],
-                    message=problem["message"],
-                    ssid=problem["ssid"],
-                    bssid=problem["bssid"],
+    while True:
+        try:
+            networks = scan_networks()
+            problems = analyze_nearby(networks)
+
+            current = current_connection()
+            result = check_current(current)
+
+            if result["trusted"] is False:
+                problems.append(
+                    {
+                        "source": "wifi",
+                        "type": "wifi_fingerprint_mismatch",
+                        "message": "; ".join(result["reasons"]),
+                        "ssid": current["ssid"],
+                        "bssid": current["bssid"].lower(),
+                    }
                 )
-                last_alerts[key] = now
+
+            for problem in problems:
+                key = (
+                    problem["type"],
+                    problem["ssid"],
+                    problem["bssid"],
+                )
+
+                now = time.monotonic()
+
+                if key not in last_alerts or now - last_alerts[key] >= 60:
+                    log_event(
+                        source=problem["source"],
+                        type=problem["type"],
+                        message=problem["message"],
+                        ssid=problem["ssid"],
+                        bssid=problem["bssid"],
+                    )
+
+                    last_alerts[key] = now
+
+        except Exception as error:
+            print(f"[twin_detector] Eroare: {error!r}")
+
         time.sleep(interval)
 
 
 # teste
+# TESTE
 if __name__ == "__main__":
     from pathlib import Path
     from tempfile import TemporaryDirectory
@@ -172,7 +190,6 @@ if __name__ == "__main__":
             "channel": 1,
         }
 
-        # Memoram reteaua legitima
         fingerprint.learn(legitimate)
 
         # TEST 1
@@ -207,25 +224,91 @@ if __name__ == "__main__":
 
         # TEST 5
         print("\nTEST 5 - Scanare completa")
-        result = analyze_nearby(
-            [
-                legitimate,
-                open_clone,
-                duplicate,
-                unknown,
-            ]
-        )
+        result = analyze_nearby([legitimate, open_clone, duplicate, unknown])
 
         assert len(result) == 2
-
-        for problem in result:
-            print(problem["type"], "-", problem["message"])
 
         assert {problem["type"] for problem in result} == {
             "wifi_open_clone",
             "wifi_duplicate",
         }
 
+        for problem in result:
+            print(problem["type"], "-", problem["message"])
+
         print("PASS")
 
-        print("\nTOATE CELE 5 TESTE AU TRECUT!")
+        # TEST 6
+        print("\nTEST 6 - Conexiune legitima")
+        result = check_current(legitimate)
+        assert result["trusted"] is True
+        assert result["reasons"] == []
+        print(result)
+        print("PASS")
+
+        # TEST 7
+        print("\nTEST 7 - Conectare la o clona Open")
+        result = check_current(open_clone)
+        assert result["trusted"] is False
+        assert len(result["reasons"]) == 3
+        print(result)
+        print("PASS")
+
+        # TEST 8
+        print("\nTEST 8 - Conectare la un BSSID necunoscut")
+        result = check_current(duplicate)
+        assert result["trusted"] is False
+        assert len(result["reasons"]) == 1
+        print(result)
+        print("PASS")
+
+        # TEST 9
+        print("\nTEST 9 - Conectare la un SSID necunoscut")
+        result = check_current(unknown)
+        assert result["trusted"] is None
+        print(result)
+        print("PASS")
+
+        # TEST 10
+        print("\nTEST 10 - Lipsa conexiunii Wi-Fi")
+        result = check_current(None)
+        assert result["trusted"] is None
+        print(result)
+        print("PASS")
+
+        # TEST 11
+        print("\nTEST 11 - Clona Deschis")
+
+        romanian_clone = open_clone.copy()
+        romanian_clone["auth"] = "Deschis"
+
+        result = analyze_nearby([romanian_clone])
+        assert len(result) == 1
+        assert result[0]["type"] == "wifi_open_clone"
+        print(result)
+        print("PASS")
+
+        # TEST 12
+        print("\nTEST 12 - BSSID necunoscut cu WPA3")
+
+        wpa3_clone = duplicate.copy()
+        wpa3_clone["auth"] = "WPA3-Personal"
+
+        result = analyze_nearby([wpa3_clone])
+        assert len(result) == 1
+        assert result[0]["type"] == "wifi_duplicate"
+        print(result)
+        print("PASS")
+
+        # TEST 13
+        print("\nTEST 13 - Fara retele trusted")
+
+        fingerprint.forget("PoliHack_WiFi")
+
+        assert fingerprint.load_known() == {}
+        assert analyze_nearby([legitimate, open_clone]) == []
+        assert check_current(legitimate)["trusted"] is None
+
+        print("PASS")
+
+        print("\nTOATE CELE 13 TESTE AU TRECUT!")
