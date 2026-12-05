@@ -12,8 +12,8 @@ from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from src.common import log_event, load_settings, save_settings
-from src.cert_check import check_certs
+from common import log_event, load_settings, save_settings
+from cert_check import check_certs
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -120,9 +120,11 @@ def simulate_evil_twin():
     save_settings(settings)
 
     log_event(
-        source="simulator",
+        source="wifi",
         type="wifi_open_clone",
-        message="[SIMULARE] A fost detectata o retea Wi-Fi clonata.",
+        message="[SIMULARE] Polihack-Echipa apare si fara parola.",
+        ssid="Polihack-Echipa",
+        bssid="de:ad:be:ef:00:01",
     )
 
     print("[SIMULARE] Evenimentul Evil Twin a fost inregistrat.")

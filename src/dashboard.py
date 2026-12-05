@@ -390,8 +390,12 @@ with st.sidebar:
     if st.button("💾 Învață rețeaua curentă", width="stretch", type="primary"):
         network = get_connection()
         if network:
-            learn_network(network)
-            st.toast(f"Rețeaua „{network['ssid']}” a fost salvată ca de încredere.", icon="✅")
+            try:
+                learn_network(network)
+                st.toast(f"Rețeaua „{network['ssid']}” a fost salvată ca de încredere.", icon="✅")
+            except ValueError:
+                st.toast(f"„{network['ssid']}” e salvată deja cu altă securitate. "
+                         "Poate fi o clonă: nu am învățat-o.", icon="🚨")
         else:
             st.toast("Conectează-te mai întâi la o rețea Wi-Fi.", icon="⚠️")
 

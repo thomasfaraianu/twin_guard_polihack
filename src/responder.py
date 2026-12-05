@@ -24,7 +24,7 @@ def get_current_network():
 
 def disconnect(reason, ssid=None, bssid=None):
     """Ruleaza netsh wlan disconnect (nu si in demo_mode) si scrie auto_disconnect."""
-    message = f"Deconectare:{reason}"
+    message = f"Deconectare: {reason}"
     if load_settings()["demo_mode"]:
         message = "[SIMULARE] " + message
     else:
@@ -85,10 +85,10 @@ def respond():
     """Bucla care reactioneaza la evenimentele grave noi, cu pauza de 60 s."""
     seen = {event_key(event) for event in current_threats()}
     last_disconnect = None
-    print("[responder]supraveghez")
+    print("[responder] supraveghez")
     while True:
         try:
             last_disconnect = check_threats(seen, last_disconnect, time.monotonic())
         except Exception as error:
-            print(f"[responder]eraore: {error!r}")
+            print(f"[responder] eroare: {error!r}")
         time.sleep(CHECK_SECONDS)

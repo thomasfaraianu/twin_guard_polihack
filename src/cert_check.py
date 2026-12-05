@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import json
 import time
-from src.common import log_event, load_settings
+from common import log_event, load_settings
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -22,6 +22,8 @@ def get_cert(host, port=443):
 
 
 def is_valid(host, port=443):
+    """True = certificat valid, False = certificat fals (atac),
+    None = nu am putut verifica (fara internet, site cazut)."""
 
     context = ssl.create_default_context()
 
@@ -32,8 +34,24 @@ def is_valid(host, port=443):
             with context.wrap_socket(connection, server_hostname=host):
                 return True, None
 
-    except (ssl.SSLError, OSError, TimeoutError) as error:
-        return False, str(error)
+    except ssl.SSLCertVerificationError as error:
+        return False, error.verify_message or str(error)
+
+    except (ssl.SSLError, OSError) as error:
+        return None, str(error)
+
+
+def current_network_ids():
+    """ssid si bssid ale retelei curente, ca evenimentul sa spuna unde s-a intamplat."""
+    try:
+        from wifi_scanner import current_connection
+
+        network = current_connection()
+    except Exception:
+        network = None
+    if not network:
+        return None, None
+    return network.get("ssid"), network.get("bssid")
 
 
 def learn_certs(hosts):
@@ -52,6 +70,10 @@ def learn_certs(hosts):
 
         try:
             valid, reason = is_valid(host, port)
+
+            if valid is None:
+                print(f"{entry}: nu am putut verifica ({reason})")
+                continue
 
             if not valid:
                 print(f"{entry}: certificat invalid!")
@@ -100,17 +122,23 @@ def check_certs(hosts):
 
             valid, reason = is_valid(host, port)
 
+            if valid is None:
+                print(f"[INFO] {entry}: nu am putut verifica ({reason})")
+                continue
+
             if not valid:
-                print(f"[ALERTA] Certificat invalid pentru {host}")
+                print(f"[ALERTA] Certificat invalid pentru {entry}")
 
                 now = time.time()
-                _last_alert = _last_alerts.get(entry, 0)
 
-                if now - _last_alerts.get(host, 0) >= 60:
+                if now - _last_alerts.get(entry, 0) >= 60:
+                    ssid, bssid = current_network_ids()
                     log_event(
                         source="cert",
                         type="cert_mismatch",
                         message=f"Certificat invalid pentru {entry}: {reason}",
+                        ssid=ssid,
+                        bssid=bssid,
                     )
                     _last_alerts[entry] = now
 
@@ -120,7 +148,7 @@ def check_certs(hosts):
 
             saved_fingerprints = known_certs.get(entry, [])
 
-            if fingerprint in known_certs.get(host, []):
+            if fingerprint in saved_fingerprints:
                 print(f"[OK] {host}: certificat cunoscut.")
             else:
                 print(f"[AVERTIZARE] {host}: certificat nou!")
@@ -134,15 +162,18 @@ def watch(interval=30):
     print("TwinGuard monitorizare pornita.")
 
     while True:
+        try:
+            settings = load_settings()
+            hosts = settings.get("cert_hosts", [])
 
-        settings = load_settings()
-        hosts = settings.get("cert_hosts", [])
+            if hosts:
+                print("\nVerificam certificatele...")
+                check_certs(hosts)
 
-        if hosts:
-            print("\nVerificam certificatele...")
-            check_certs(hosts)
+            else:
+                print("Nu exista servere configurate.")
 
-        else:
-            print("Nu exista servere configurate.")
+        except Exception as error:
+            print(f"[cert_check] eroare: {error!r}")
 
         time.sleep(interval)

@@ -1,11 +1,5 @@
-network = {
-    "ssid": "Polihack-WiFi",
-    "bssid": "aa:bb:cc:11:22:33",
-    "auth": "WPA2-Personal",
-    "encryption": "CCMP",
-    "signal": 85,
-    "channel": 6,
-}
+"""Scanner Wi-Fi (Omul 1, branch feature/scanner)."""
+
 import subprocess
 import locale
 import re
