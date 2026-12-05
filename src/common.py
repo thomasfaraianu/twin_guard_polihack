@@ -16,6 +16,9 @@ DEFAULT_SETTINGS = {
     "cert_hosts": DEFAULT_HOSTS,
     "dns_domains": DEFAULT_HOSTS,
     "demo_mode": False,
+    # site-urile frecvente din istoricul browserului intra in verificarea DNS;
+    # se pastreaza local doar domeniul si numarul de vizite. false = dezactivat
+    "use_history": True,
 }
 
 # Mai multe thread-uri scriu in acelasi timp; Lock-ul le pune la rand,
