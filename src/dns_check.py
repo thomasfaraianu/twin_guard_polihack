@@ -5,7 +5,7 @@ import requests
 import ipaddress
 import time
 import logging
-from common import log_event, load_settings
+from common import DEFAULT_HOSTS, log_event, load_settings
 from wifi_scanner import current_connection
 
 
@@ -63,14 +63,20 @@ def check_dns(domains):
             continue
         if not_found and system_ips:
             problems.append(
-                {"domain": domain, "message": "Domeniu inexistent cu raspuns DNS local"}
+                {
+                    "domain": domain,
+                    "message": f"{domain}: domeniu inexistent, dar reteaua i-a dat o adresa",
+                }
             )
         elif doh_ips:
             for ip in system_ips:
                 address = ipaddress.ip_address(ip)
                 if not address.is_global:
                     problems.append(
-                        {"domain": domain, "message": f"Adresa IP nepublica: {ip}"}
+                        {
+                            "domain": domain,
+                            "message": f"{domain}: reteaua a dat adresa nepublica {ip}",
+                        }
                     )
             if system_ips and system_ips != doh_ips:
                 logging.info(f"{domain}: adrese DNS diferite")
@@ -83,16 +89,7 @@ def watch(interval=30):
     while True:
         try:
             settings = load_settings()
-            domains = settings.get(
-                "dns_domains",
-                [
-                    "google.com",
-                    "wikipedia.org",
-                    "github.com",
-                    "utcluj.ro",
-                    "cloudfare.com",
-                ],
-            )
+            domains = settings.get("dns_domains", DEFAULT_HOSTS)
             network = current_connection()
             if network is not None:
                 problems = check_dns(domains + ["twinguard-test.invalid"])
@@ -110,6 +107,6 @@ def watch(interval=30):
                                 bssid=network["bssid"],
                             )
                             last_alerts[key] = now
-        except (OSError, RuntimeError, ValueError) as error:
-            logging.warning(str(error))
+        except Exception as error:  # orice eroare: o afisam, bucla continua
+            print(f"[dns_check] eroare: {error!r}")
         time.sleep(interval)
