@@ -61,7 +61,7 @@ def check_current(network):
     known = load_known()
     reasons = []
 
-    # exista conexiune?
+    # exista conexiune
     if not network:
         return {"trusted": None, "reasons": []}
     ssid = network["ssid"]
@@ -69,7 +69,7 @@ def check_current(network):
     auth = network["auth"]
     encryption = network["encryption"]
 
-    # retea memorata?
+    # retea memorata
     if ssid not in known:
         return {"trusted": None, "reasons": []}
     profile = known[ssid]
