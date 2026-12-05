@@ -5,6 +5,7 @@ from common import read_events
 
 POINTS = {
     "wifi_duplicate": 20,
+    "wifi_lookalike": 20,
     "wifi_open_clone": 40,
     "wifi_fingerprint_mismatch": 60,
     "dns_mismatch": 50,

@@ -5,6 +5,64 @@ import locale
 import re
 import ctypes
 import json
+import time
+
+# cat asteptam dupa ce cerem o scanare noua, ca Windows sa termine
+SCAN_WAIT_SECONDS = 4
+
+
+def request_scan():
+    """Cere Windows-ului sa caute din nou retelele (functia WlanScan).
+
+    Cand esti conectat, netsh arata doar o lista veche, deseori numai reteaua ta,
+    deci o clona aparuta intre timp nu s-ar vedea. Intoarce True daca a reusit.
+    """
+
+    class Guid(ctypes.Structure):
+        _fields_ = [("data", ctypes.c_ubyte * 16)]
+
+    class Interface(ctypes.Structure):
+        _fields_ = [
+            ("guid", Guid),
+            ("description", ctypes.c_wchar * 256),
+            ("state", ctypes.c_uint),
+        ]
+
+    class InterfaceList(ctypes.Structure):
+        _fields_ = [
+            ("count", ctypes.c_uint32),
+            ("index", ctypes.c_uint32),
+            ("items", Interface * 1),
+        ]
+
+    try:
+        api = ctypes.WinDLL("wlanapi")
+        handle = ctypes.c_void_p()
+        version = ctypes.c_uint32()
+        if api.WlanOpenHandle(2, None, ctypes.byref(version), ctypes.byref(handle)):
+            return False
+        try:
+            found = ctypes.POINTER(InterfaceList)()
+            if api.WlanEnumInterfaces(handle, None, ctypes.byref(found)):
+                return False
+            try:
+                count = found.contents.count
+                items = ctypes.cast(
+                    ctypes.byref(found.contents.items),
+                    ctypes.POINTER(Interface * count),
+                ).contents
+                # fiecare placa Wi-Fi primeste cererea; 0 inseamna reusit
+                results = [
+                    api.WlanScan(handle, ctypes.byref(item.guid), None, None, None)
+                    for item in items
+                ]
+                return 0 in results
+            finally:
+                api.WlanFreeMemory(found)
+        finally:
+            api.WlanCloseHandle(handle, None)
+    except (OSError, AttributeError):
+        return False  # nu e Windows sau nu exista Wi-Fi
 
 
 def run_command(command):
@@ -25,6 +83,9 @@ def run_command(command):
 
 def scan_networks():
     """Lista retelelor din jur, cate un dictionar pentru fiecare BSSID."""
+    if request_scan():
+        time.sleep(SCAN_WAIT_SECONDS)
+    # daca cererea esueaza, citim lista pe care o are deja Windows
     output = run_command(["netsh", "wlan", "show", "networks", "mode=bssid"])
     networks = []
     ssid = ""

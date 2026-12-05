@@ -319,6 +319,18 @@ def simulate_attack():
         )
 
 
+def original_name(event, known):
+    """Numele retelei invatate pe care o imita evenimentul."""
+    ssid = event.get("ssid")
+    if event.get("type") != "wifi_lookalike" or not ssid:
+        return ssid
+    from twin_detector import simplify_name
+
+    return next(
+        (name for name in known if simplify_name(name) == simplify_name(ssid)), ssid
+    )
+
+
 def reset_events():
     events_file = Path(__file__).resolve().parent.parent / "data" / "events.jsonl"
     if events_file.exists():
@@ -353,6 +365,7 @@ LEVELS = {
 
 EVENT_NAMES = {
     "wifi_duplicate": "Rețea dublată",
+    "wifi_lookalike": "Nume aproape identic",
     "wifi_open_clone": "Clonă fără parolă",
     "wifi_fingerprint_mismatch": "Router necunoscut",
     "dns_mismatch": "Adrese de site false",
@@ -695,28 +708,35 @@ def live_view():
     # --- Comparatia retea reala / clona ---
     st.markdown("### :material/compare_arrows: Rețeaua reală și clona ei")
     # doar clonele din ultimele 5 minute (ca scorul); intai cea a retelei curente
-    clone_types = ("wifi_open_clone", "wifi_duplicate", "wifi_fingerprint_mismatch")
+    clone_types = (
+        "wifi_open_clone",
+        "wifi_duplicate",
+        "wifi_lookalike",
+        "wifi_fingerprint_mismatch",
+    )
     clones = [
         e for e in reversed(recent_events(events)) if e.get("type") in clone_types
     ]
     current_ssid = network.get("ssid") if network else None
-    clone = next((e for e in clones if e.get("ssid") == current_ssid), None) or (
-        clones[0] if clones else None
-    )
+    clone = next(
+        (e for e in clones if original_name(e, get_known()) == current_ssid), None
+    ) or (clones[0] if clones else None)
     if clone is None:
         st.info(
             "Nu a fost detectată nicio copie a rețelelor tale.",
             icon=":material/check_circle:",
         )
     else:
-        known = get_known().get(clone.get("ssid"), {})
+        real_name = original_name(clone, get_known())
+        known = get_known().get(real_name, {})
+        lookalike = clone.get("type") == "wifi_lookalike"
         is_sim = "[SIMULARE]" in (clone.get("message") or "")
         real_col, fake_col = st.columns(2, gap="large")
         with real_col, st.container(border=True):
             st.markdown(
                 "#### :green[:material/verified_user:] Rețeaua pe care o cunoști"
             )
-            st.markdown(f"**Nume:** {clone.get('ssid') or '–'}")
+            st.markdown(f"**Nume:** {real_name or '–'}")
             st.markdown(
                 f"**Parolă:** {security_text(known.get('auth') or 'WPA2-Personal')}"
             )
@@ -729,13 +749,16 @@ def live_view():
                 "#### :red[:material/gpp_bad:] Clona detectată"
                 + (" [SIMULARE]" if is_sim else "")
             )
+            similarity = "aproape identic" if lookalike else "identic"
             st.markdown(
-                f"**Nume:** {clone.get('ssid') or '–'} — *identic, ca să te păcălească*"
+                f"**Nume:** {clone.get('ssid') or '–'} — *{similarity}, ca să te păcălească*"
             )
             if clone.get("type") == "wifi_open_clone":
                 st.markdown(
                     "**Parolă:** :red[**fără parolă** — oricine se poate conecta]"
                 )
+            elif lookalike:
+                st.markdown("**Atenție:** nu e rețeaua ta, verifică numele literă cu literă")
             else:
                 st.markdown("**Parolă:** aceeași securitate")
             st.markdown(

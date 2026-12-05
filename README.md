@@ -50,6 +50,7 @@ Modulele scriu evenimente in `data/events.jsonl`, cate un JSON pe linie, prin
 | type | Cine il scrie | Puncte | Deconecteaza? |
 |------|---------------|--------|---------------|
 | `wifi_duplicate` | Omul 2 | 20 | Nu, doar avertizeaza |
+| `wifi_lookalike` | Omul 2 | 20 | Nu, doar avertizeaza |
 | `wifi_open_clone` | Omul 2 | 40 | Nu, doar avertizeaza |
 | `wifi_fingerprint_mismatch` | Omul 2 | 60 | Da |
 | `dns_mismatch` | Omul 1 | 50 | Da |

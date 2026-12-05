@@ -1,7 +1,7 @@
 """Detectarea clonei (Omul 2, branch feature/detector).
 
-Evenimente: source "wifi", type "wifi_duplicate", "wifi_open_clone"
-sau "wifi_fingerprint_mismatch".
+Evenimente: source "wifi", type "wifi_duplicate", "wifi_lookalike",
+"wifi_open_clone" sau "wifi_fingerprint_mismatch".
 """
 
 from fingerprint import load_known
@@ -11,6 +11,14 @@ import time
 def is_open(auth):
     """Verifica daca retaua e deschisa."""
     return (auth or "").strip().lower() in ("open", "deschis")
+
+
+def simplify_name(ssid):
+    """Numele redus la litere si cifre mici, ca sa prindem numele facute sa semene.
+
+    "Ianis's iPhone", "ianis’s iphone" si "Ianiss-iPhone" devin toate "ianissiphone".
+    """
+    return "".join(c for c in ssid.casefold() if c.isalnum())
 
 
 def analyze_nearby(networks):
@@ -25,6 +33,22 @@ def analyze_nearby(networks):
         auth = network["auth"]
 
         if ssid not in known:
+            # nume aproape identic cu o retea invatata: doar avertisment
+            simple = simplify_name(ssid)
+            original = next(
+                (name for name in known if simple and simplify_name(name) == simple),
+                None,
+            )
+            if original is not None:
+                problems.append(
+                    {
+                        "source": "wifi",
+                        "type": "wifi_lookalike",
+                        "message": f"Reteaua {ssid} are nume aproape identic cu {original}.",
+                        "ssid": ssid,
+                        "bssid": bssid,
+                    }
+                )
             continue
 
         profile = known[ssid]
