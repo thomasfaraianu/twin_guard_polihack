@@ -119,11 +119,22 @@ def simulate_evil_twin():
 
     save_settings(settings)
 
+    # clona simulata copiaza reteaua la care esti conectat acum
+    ssid = "Polihack-Echipa"
+    try:
+        from wifi_scanner import current_connection
+
+        network = current_connection()
+        if network and network.get("ssid"):
+            ssid = network["ssid"]
+    except Exception:
+        pass
+
     log_event(
         source="wifi",
         type="wifi_open_clone",
-        message="[SIMULARE] Polihack-Echipa apare si fara parola.",
-        ssid="Polihack-Echipa",
+        message=f"[SIMULARE] {ssid} apare si fara parola.",
+        ssid=ssid,
         bssid="de:ad:be:ef:00:01",
     )
 

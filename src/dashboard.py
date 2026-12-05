@@ -16,7 +16,14 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import load_settings, log_event, read_events, save_settings
-from risk_engine import POINTS, SEVERE, current_threats, risk_level, risk_score
+from risk_engine import (
+    POINTS,
+    SEVERE,
+    current_threats,
+    recent_events,
+    risk_level,
+    risk_score,
+)
 
 st.set_page_config(page_title="TwinGuard", page_icon=":material/shield:", layout="wide")
 
@@ -301,11 +308,13 @@ def simulate_attack():
     try:
         call_real("simulator", "simulate_evil_twin")
     except LookupError:
+        network = get_connection() or {}
+        ssid = network.get("ssid") or "Polihack-Echipa"
         log_event(
             "wifi",
             "wifi_open_clone",
-            "[SIMULARE] Polihack-Echipa apare și fără parolă",
-            "Polihack-Echipa",
+            f"[SIMULARE] {ssid} apare și fără parolă",
+            ssid,
             "de:ad:be:ef:00:01",
         )
 
@@ -685,14 +694,14 @@ def live_view():
 
     # --- Comparatia retea reala / clona ---
     st.markdown("### :material/compare_arrows: Rețeaua reală și clona ei")
-    clone = next(
-        (
-            e
-            for e in reversed(events)
-            if e.get("type")
-            in ("wifi_open_clone", "wifi_duplicate", "wifi_fingerprint_mismatch")
-        ),
-        None,
+    # doar clonele din ultimele 5 minute (ca scorul); intai cea a retelei curente
+    clone_types = ("wifi_open_clone", "wifi_duplicate", "wifi_fingerprint_mismatch")
+    clones = [
+        e for e in reversed(recent_events(events)) if e.get("type") in clone_types
+    ]
+    current_ssid = network.get("ssid") if network else None
+    clone = next((e for e in clones if e.get("ssid") == current_ssid), None) or (
+        clones[0] if clones else None
     )
     if clone is None:
         st.info(
