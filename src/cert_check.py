@@ -107,6 +107,7 @@ def save_known_certs(known_certs):
 
 
 _last_alerts = {}
+REPEAT_SECONDS = 8
 
 
 def check_certs(hosts):
@@ -136,7 +137,7 @@ def check_certs(hosts):
 
                 now = time.time()
 
-                if now - _last_alerts.get(entry, 0) >= 60:
+                if now - _last_alerts.get(entry, 0) >= REPEAT_SECONDS:
                     ssid, bssid = current_network_ids()
                     log_event(
                         source="cert",
@@ -166,7 +167,7 @@ def check_certs(hosts):
             print(f"Eroare la {host}: {error}")
 
 
-def watch(interval=30):
+def watch(interval=10):
 
     print("TwinGuard monitorizare pornita.")
 

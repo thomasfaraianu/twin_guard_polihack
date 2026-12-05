@@ -115,8 +115,13 @@ def check_current(network):
     return {"trusted": True, "reasons": []}
 
 
+# o alerta care inca e valabila se rescrie dupa atatea secunde;
+# trebuie sa fie mai putin decat fereastra scorului (30 s)
+REPEAT_SECONDS = 8
+
+
 def watch(interval=5):
-    """Bucla de scanare si analiza; aceeasi alerta cel mult o data pe minut."""
+    """Bucla de scanare si analiza; aceeasi alerta cel mult o data la 8 secunde."""
 
     from wifi_scanner import scan_networks, current_connection
     from common import log_event
@@ -151,7 +156,7 @@ def watch(interval=5):
 
                 now = time.monotonic()
 
-                if key not in last_alerts or now - last_alerts[key] >= 60:
+                if key not in last_alerts or now - last_alerts[key] >= REPEAT_SECONDS:
                     log_event(
                         source=problem["source"],
                         type=problem["type"],

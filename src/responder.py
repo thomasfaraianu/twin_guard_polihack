@@ -10,7 +10,7 @@ from common import load_settings, log_event
 from risk_engine import current_threats
 
 CHECK_SECONDS = 3
-PAUSE_SECONDS = 60
+PAUSE_SECONDS = 30
 
 
 def get_current_network():
@@ -82,7 +82,7 @@ def check_threats(seen, last_disconnect, now):
 
 
 def respond():
-    """Bucla care reactioneaza la evenimentele grave noi, cu pauza de 60 s."""
+    """Bucla care reactioneaza la evenimentele grave noi, cu pauza de 30 s."""
     seen = {event_key(event) for event in current_threats()}
     last_disconnect = None
     print("[responder] supraveghez")

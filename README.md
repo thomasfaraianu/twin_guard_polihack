@@ -57,7 +57,7 @@ Modulele scriu evenimente in `data/events.jsonl`, cate un JSON pe linie, prin
 | `cert_mismatch` | Omul 3 | 80 | Da |
 | `auto_disconnect` | Omul 4 | 0 | Este chiar reactia |
 
-Scor: suma punctelor tipurilor din ultimele 5 minute, fiecare tip o data, maximum 100.
+Scor: suma punctelor tipurilor din ultimele 30 de secunde, fiecare tip o data, maximum 100.
 Sub 30 verde, 30-59 galben, de la 60 rosu.
 
 Fisierele de configurare stau in `data/`: `known_wifi.json`, `known_certs.json`,

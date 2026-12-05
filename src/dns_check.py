@@ -83,7 +83,10 @@ def check_dns(domains):
     return problems
 
 
-def watch(interval=30):
+REPEAT_SECONDS = 8
+
+
+def watch(interval=10):
     """Bucla care scrie dns_mismatch."""
     last_alerts = {}
     while True:
@@ -98,7 +101,7 @@ def watch(interval=30):
                     for problem in problems:
                         key = (network["bssid"], problem["domain"], problem["message"])
                         now = time.monotonic()
-                        if key not in last_alerts or now - last_alerts[key] >= 60:
+                        if key not in last_alerts or now - last_alerts[key] >= REPEAT_SECONDS:
                             log_event(
                                 source="dns",
                                 type="dns_mismatch",

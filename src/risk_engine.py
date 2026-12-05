@@ -17,13 +17,13 @@ POINTS = {
 SEVERE = {"wifi_fingerprint_mismatch", "dns_mismatch", "cert_mismatch"}
 
 
-WINDOW_MINUTES = 5
+WINDOW_SECONDS = 30
 
 
 def recent_events(events=None):
     if events is None:
         events = read_events()
-    limit = datetime.now() - timedelta(minutes=WINDOW_MINUTES)
+    limit = datetime.now() - timedelta(seconds=WINDOW_SECONDS)
     recent = []
     for event in events:
         try:
@@ -36,7 +36,7 @@ def recent_events(events=None):
 
 
 def risk_score(events=None):
-    """Suma punctelor tipurilor din ultimele 5 minute, fiecare o data, maximum 100."""
+    """Suma punctelor tipurilor din ultimele 30 de secunde, fiecare o data, maximum 100."""
     types = {event.get("type") for event in recent_events(events)}
     score = sum(POINTS.get(t, 0) for t in types)
     return min(score, 100)
@@ -54,5 +54,5 @@ def risk_level(score=None):
 
 
 def current_threats(events=None):
-    """Evenimentele grave din ultimele 5 minute."""
+    """Evenimentele grave din ultimele 30 de secunde."""
     return [e for e in recent_events(events) if e.get("type") in SEVERE]

@@ -669,7 +669,7 @@ def live_view():
           <div class="tg-risk-track"><span style="width:{safe_score}%; background:{style['color']}; box-shadow:0 0 12px {style['color']};"></span></div>
           <div class="tg-risk-footer">
             <span class="tg-risk-footer-label">Interval analizat</span>
-            <span class="tg-risk-footer-value">Ultimele 5 minute</span>
+            <span class="tg-risk-footer-value">Ultimele 30 de secunde</span>
           </div>
         </div>
         """,
@@ -707,7 +707,7 @@ def live_view():
 
     # --- Comparatia retea reala / clona ---
     st.markdown("### :material/compare_arrows: Rețeaua reală și clona ei")
-    # doar clonele din ultimele 5 minute (ca scorul); intai cea a retelei curente
+    # doar clonele din ultimele 30 de secunde (ca scorul); intai cea a retelei curente
     clone_types = (
         "wifi_open_clone",
         "wifi_duplicate",
@@ -770,7 +770,7 @@ def live_view():
     st.markdown("### :material/history: Istoricul alertelor")
     m1, m2, m3 = st.columns(3)
     m1.metric("Alerte în total", len(events))
-    m2.metric("Pericole grave (ultimele 5 min)", len(threats))
+    m2.metric("Pericole grave (ultimele 30 s)", len(threats))
     m3.metric(
         "Deconectări automate",
         sum(1 for e in events if e.get("type") == "auto_disconnect"),
