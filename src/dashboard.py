@@ -26,7 +26,12 @@ from risk_engine import (
     risk_score,
 )
 
-st.set_page_config(page_title="TwinGuard", page_icon=":material/shield:", layout="wide")
+st.set_page_config(
+    page_title="TwinGuard",
+    page_icon=":material/shield:",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 
 def render_hero(nivel: str, protection_on: bool):
@@ -458,6 +463,22 @@ st.markdown(
 [data-testid="stToolbar"] {
     display: none;
 }
+
+/* Bara laterala fixa: nu se poate inchide si nu se poate redimensiona.
+   Fortam si latimea, ca sa apara chiar daca browserul si-a amintit-o inchisa. */
+[data-testid="stSidebar"] {
+    width: 300px !important;
+    min-width: 300px !important;
+    max-width: 300px !important;
+    transform: none !important;
+    margin-left: 0 !important;
+    visibility: visible !important;
+}
+[data-testid="stSidebarCollapseButton"],
+[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarResizeHandle"] {
+    display: none !important;
+}
 .block-container {padding-top: 2rem; max-width: 1200px;}
 .tg-risk-card {position:relative; isolation:isolate; overflow:hidden; min-height:390px; padding:18px 20px 16px; border-radius:18px; color:#f4f4f5; background:linear-gradient(155deg,#151923 0%,#0b0d12 72%); border:1px solid rgba(255,255,255,.1); box-shadow:0 16px 42px rgba(0,0,0,.2);}
 .tg-risk-head {position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px;}
@@ -819,15 +840,15 @@ def live_view():
         with fake_col, st.container(border=True):
             st.markdown("#### :red[:material/gpp_bad:] Clona detectată")
             similarity = "aproape identic" if lookalike else "identic"
-            st.markdown(
-                f"**Nume:** {clone.get('ssid') or '–'} — *{similarity}, ca să te păcălească*"
-            )
+            st.markdown(f"**Nume:** {clone.get('ssid') or '–'} — *{similarity}*")
             if clone.get("type") == "wifi_open_clone":
                 st.markdown(
                     "**Parolă:** :red[**fără parolă** — oricine se poate conecta]"
                 )
             elif lookalike:
-                st.markdown("**Atenție:** nu e rețeaua ta, verifică numele literă cu literă")
+                st.markdown(
+                    "**Atenție:** nu e rețeaua ta, verifică numele literă cu literă"
+                )
             else:
                 st.markdown("**Parolă:** aceeași securitate")
             st.markdown(
@@ -868,7 +889,9 @@ def live_view():
                 "Gravitate": (
                     "GRAV"
                     if i["type"] in SEVERE
-                    else ("REACȚIE" if i["type"] == "auto_disconnect" else "AVERTISMENT")
+                    else (
+                        "REACȚIE" if i["type"] == "auto_disconnect" else "AVERTISMENT"
+                    )
                 ),
                 "Ce s-a întâmplat": event_label(i["type"]),
                 "Detalii": i["message"],
